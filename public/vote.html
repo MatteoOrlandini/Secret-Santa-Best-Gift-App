@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>🎁 Vota il miglior regalo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>🎁 Vota il miglior regalo</h1>
+
+<div class="container card">
+
+  <!-- CHI VOTA -->
+  <label><strong>Chi sei?</strong></label>
+  <select id="voter"></select>
+
+  <!-- PER CHI VOTA -->
+  <label style="margin-top:10px;"><strong>Per chi voti?</strong></label>
+  <select id="target"></select>
+
+  <!-- CATEGORIE -->
+  <div id="categories"></div>
+
+  <button onclick="sendVote()">Invia voto</button>
+
+  <p id="msg"></p>
+</div>
+
+<script>
+const participants = [
+  "Matteo","Giulia","Fabio","Alessia","Martina",
+  "Stefano","Riccardo","Chiara","Gloria","Marco"
+];
+
+const categories = [
+  "Originalità",
+  "Affinità",
+  "Bellezza",
+  "Divertente"
+];
+
+const voterSelect = document.getElementById("voter");
+const targetSelect = document.getElementById("target");
+const categoriesDiv = document.getElementById("categories");
+const msg = document.getElementById("msg");
+
+/* POPOLA SELECT */
+participants.forEach(p => {
+  voterSelect.innerHTML += `<option value="${p}">${p}</option>`;
+  targetSelect.innerHTML += `<option value="${p}">${p}</option>`;
+});
+
+/* CREA INPUT PER OGNI CATEGORIA */
+categories.forEach(c => {
+  categoriesDiv.innerHTML += `
+    <div class="category">
+      <label>${c}</label>
+      <input type="number" min="0" max="10" value="0" id="cat-${c}">
+    </div>
+  `;
+});
+
+/* BLOCCA AUTOVOTO */
+voterSelect.addEventListener("change", () => {
+  [...targetSelect.options].forEach(opt => {
+    opt.disabled = (opt.value === voterSelect.value);
+  });
+});
+
+/* INVIO VOTO */
+function sendVote() {
+  const voter = voterSelect.value;
+  const target = targetSelect.value;
+
+  if (voter === target) {
+    alert("Non puoi votare te stesso");
+    return;
+  }
+
+  const scores = {};
+  for (const c of categories) {
+    const value = Number(document.getElementById(`cat-${c}`).value);
+    if (value < 0 || value > 10) {
+      alert("I voti devono essere tra 0 e 10");
+      return;
+    }
+    scores[c] = value;
+  }
+
+  fetch("/vote", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ voter, target, scores })
+  })
+  .then(res => {
+    if (!res.ok) throw new Error();
+    msg.textContent = "✅ Voto registrato!";
+  })
+  .catch(() => {
+    msg.textContent = "❌ Errore nell'invio del voto";
+  });
+}
+</script>
+
+</body>
+</html>
