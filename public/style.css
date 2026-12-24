@@ -1,0 +1,87 @@
+/* RESET BASE */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Arial, sans-serif;
+  background: linear-gradient(180deg, #b30000, #4d0000);
+  color: white;
+  min-height: 100vh;
+  text-align: center;
+}
+
+/* TITOLI */
+h1 {
+  margin: 20px 0;
+  font-size: 2.2rem;
+}
+
+/* CONTENITORI */
+.container {
+  max-width: 500px;
+  margin: auto;
+}
+
+/* CARD */
+.card {
+  background: white;
+  color: #333;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 12px auto;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+}
+
+/* SELECT E INPUT */
+select, input[type="number"] {
+  width: 100%;
+  padding: 10px;
+  margin-top: 6px;
+  font-size: 16px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+/* CATEGORIE */
+.category {
+  margin: 10px 0;
+  text-align: left;
+}
+
+/* BOTTONE */
+button {
+  background: #006400;
+  color: white;
+  border: none;
+  border-radius: 12px;
+  padding: 14px;
+  font-size: 18px;
+  width: 100%;
+  cursor: pointer;
+  margin-top: 15px;
+}
+
+button:hover {
+  background: #008000;
+}
+
+/* RISULTATI */
+.result {
+  font-size: 1.4rem;
+  margin: 12px 0;
+}
+
+.winner {
+  background: gold;
+  color: #333;
+  font-weight: bold;
+}
+
+/* RESPONSIVE */
+@media (max-width: 500px) {
+  h1 {
+    font-size: 1.6rem;
+  }
+}

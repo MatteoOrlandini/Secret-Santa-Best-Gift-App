@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>📊 Risultati Secret Santa</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Libreria QR Code -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs/qrcode.min.js"></script>
+</head>
+<body>
+
+<h1>📊 Classifica Secret Santa</h1>
+
+<div class="container">
+
+  <div id="results"></div>
+
+  <h2>📱 QR Code</h2>
+
+  <div class="card">
+    <p><strong>Connessione Wi-Fi (rete attuale)</strong></p>
+    <div id="wifiQR"></div>
+    <p style="font-size:0.9rem">
+      (scansiona per collegarti alla stessa rete Wi-Fi)
+    </p>
+  </div>
+
+  <div class="card">
+    <p><strong>Pagina di voto</strong></p>
+    <div id="voteQR"></div>
+    <p id="voteUrl" style="font-size:0.9rem"></p>
+  </div>
+
+</div>
+
+<script>
+const categories = [
+  "Originalità",
+  "Affinità",
+  "Bellezza",
+  "Divertente"
+];
+
+const resultsDiv = document.getElementById("results");
+
+/* AGGIORNA RISULTATI OGNI SECONDO */
+setInterval(() => {
+  fetch("/data")
+    .then(r => r.json())
+    .then(data => {
+      resultsDiv.innerHTML = data
+        .sort((a,b)=>b.total-a.total)
+        .map((p,i) => `
+          <div class="card ${i===0 ? "winner" : ""}">
+            <h3>${p.name} — ${p.total} punti</h3>
+            ${categories.map(c =>
+              `<div>${c}: ${p.categories[c]}</div>`
+            ).join("")}
+          </div>
+        `).join("");
+    });
+}, 1000);
+
+/* -------- QR CODE -------- */
+
+const voteUrl = `${location.protocol}//192.168.0.33:3000/vote.html`;
+document.getElementById("voteUrl").textContent = voteUrl;
+
+new QRCode(document.getElementById("voteQR"), {
+  text: voteUrl,
+  width: 180,
+  height: 180
+});
+
+// QR Wi-Fi (placeholder manuale)
+const wifiString = "WIFI:T:WPA;S:SKYWIFI_RXHDV;P:rKpcM9iVDQXD;;";
+
+new QRCode(document.getElementById("wifiQR"), {
+  text: wifiString,
+  width: 180,
+  height: 180
+});
+</script>
+
+</body>
+</html>
