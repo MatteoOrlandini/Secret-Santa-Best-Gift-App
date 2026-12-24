@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Santa</title><link rel="stylesheet" href="/style.css"></head>
+<body><main><h1>🎁 Secret Santa</h1><div id="app"></div></main><script src="/common.js"></script><script>
+let S=null,me=localStorage.getItem("ss_id"),pick=null,armed=false,draft={};
+try{draft=JSON.parse(localStorage.getItem("ss_draft")||"{}")}catch{}
+const app=$("#app");
+live(s=>{S=s;if(me&&!s.participants.some(p=>p.id===me&&p.joined)){me=null;localStorage.removeItem("ss_id")}render()});
+async function join(id){const r=await api("join",{id});pick=null;if(!r.ok){alert(r.error||"Errore");render();return}me=id;localStorage.setItem("ss_id",id);S=r.state;render()}
+function entry(){const w=h("div",{class:"hero"},h("div",{class:"big"},"🎄"),h("h2",{},"Benvenuto!"),h("p",{class:"sub"},"Tocca il tuo nome per registrarti."));
+ const g=h("div",{class:"names"});
+ for(const p of S.participants){const a={class:"nm"+(pick===p.id?" sel":""),on:{click:()=>{pick=p.id;render()}}};if(p.joined)a.disabled="";g.append(h("button",a,p.name+(p.joined?" ✓":"")))}
+ w.append(g);
+ if(S.participants.every(p=>p.joined))w.append(h("p",{class:"sub"},"Tutti i nomi sono già stati scelti. Se hai cambiato telefono, chiedi all’organizzatore di liberare il tuo nome."));
+ const pk=S.participants.find(p=>p.id===pick&&!p.joined);
+ if(pk)w.append(h("button",{class:"btn",on:{click:()=>join(pk.id)}},"Sono "+pk.name+" ✅"));
+ return w}
+function wait(){const P=S.participants,n=P.filter(p=>p.joined).length;
+ return h("div",{class:"hero"},h("div",{class:"big pulse"},"🎁"),h("h2",{},"Sala d’attesa"),h("p",{class:"sub"},"Si vota appena sono entrati tutti. Intanto… 🥂"),
+  h("div",{class:"card"},h("div",{class:"rk"},h("b",{},"Registrati"),h("span",{class:"pt"},n+" / "+P.length)),bar(n,P.length)),
+  h("div",{},P.map(p=>av(p.name,p.joined,"🎅","…"))))}
+function sent(){const P=S.participants,n=P.filter(p=>p.voted).length;
+ return h("div",{class:"hero"},h("div",{class:"big"},"✅"),h("h2",{},"Voti inviati!"),h("p",{class:"sub"},"Aspetta gli altri: hanno votato "+n+" su "+P.length+"."),h("div",{class:"card"},bar(n,P.length)))}
+function form(){const w=h("div"),others=S.participants.filter(p=>p.id!==me),C=S.cats,prog=h("p",{class:"sub"}),btn=h("button",{class:"btn"});
+ const full=p=>C.every(c=>draft[p.id]&&draft[p.id][c[0]]!=null);
+ const upd=()=>{const d=others.filter(full).length;prog.textContent="Regali valutati: "+d+" di "+others.length+" · punteggi da 0 a 10";btn.disabled=d<others.length;btn.textContent=armed?"Sicuro? Non potrai più cambiarli. Tocca ancora":"Invia i voti"};
+ btn.addEventListener("click",async()=>{if(!armed){armed=true;upd();return}const r=await api("vote",{id:me,scores:draft});armed=false;
+  if(r.ok){localStorage.removeItem("ss_draft");draft={};S=r.state;render()}else{alert(r.error||"Errore");upd()}});
+ w.append(prog);
+ for(const p of others){const c=h("div",{class:"card"},h("h3",{},"🎁 Regalo di "+p.name));
+  for(const[k,lab,ic]of C){const st=h("div",{class:"stars"});
+   for(let n=0;n<=10;n++){const b=h("button",{"aria-label":lab+" "+n,class:(draft[p.id]&&draft[p.id][k])===n?"on":""},String(n));
+    b.addEventListener("click",()=>{(draft[p.id]=draft[p.id]||{})[k]=n;localStorage.setItem("ss_draft",JSON.stringify(draft));armed=false;[...st.children].forEach((x,i)=>x.className=i===n?"on":"");upd()});st.append(b)}
+   c.append(h("div",{class:"sc"},h("div",{class:"t"},ic+" "+lab),st))}
+  w.append(c)}
+ w.append(btn);upd();return w}
+function render(){const y=scrollY;app.replaceChildren();if(!S)return;
+ const m=S.participants.find(p=>p.id===me),ph=S.phase;
+ app.append(ph==="setup"?h("div",{class:"msg"},"L’organizzatore sta preparando la lista dei partecipanti…"):!m?entry():ph==="lobby"?wait():ph==="voting"?(m.voted?sent():form()):
+  h("div",{class:"hero"},h("div",{class:"big"},"🎉"),h("h2",{},"Votazioni concluse!"),h("p",{class:"sub"},"Guarda la classifica sulla TV.")));
+ scrollTo(0,y)}
+</script></body></html>
