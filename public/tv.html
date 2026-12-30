@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secret Santa – TV</title><link rel="stylesheet" href="/style.css"></head>
+<body class="tv"><main><h1>🎁 Secret Santa</h1><div id="app"></div></main><script src="/common.js"></script><script src="/qrcode.js"></script><script>
+let S=null;const admin=new URLSearchParams(location.search).has("admin"),app=$("#app"),nameIn=h("input",{placeholder:"Nome partecipante",maxlength:"40"});
+let ui=0;live(s=>{S=s;render()},"?tv=1");
+const qr=t=>{const q=qrcode(0,"M");q.addData(t);q.make();return h("img",{class:"qr",alt:"QR code",src:q.createDataURL(8,4)})};
+const qrCard=(n,title,t,sub,on)=>h("div",{class:"card qc",on:on?{click:on}:{}},h("h3",{},n+" "+title),qr(t),h("p",{class:"sub"},sub));
+const ssidIn=h("input",{placeholder:"Nome rete WiFi",maxlength:"32"}),passIn=h("input",{placeholder:"Password WiFi (vuota = rete aperta)",maxlength:"63"});
+async function adm(action,extra){const pin=sessionStorage.getItem("pin")||prompt("PIN organizzatore");if(!pin)return;
+ const r=await api("admin",{pin,action,...extra});if(r.ok)sessionStorage.setItem("pin",pin);else{sessionStorage.removeItem("pin");alert(r.error||"Errore")}}
+const addName=()=>{const n=nameIn.value.trim();if(n){adm("add",{name:n});nameIn.value=""}};
+nameIn.addEventListener("keydown",e=>{if(e.key==="Enter")addName()});
+function panel(){const w=h("div",{class:"card"},h("h3",{},"⚙️ Organizzatore"),h("div",{class:"sp"},nameIn,h("button",{class:"btn",on:{click:addName}},"Aggiungi")));
+ for(const p of S.participants)w.append(h("div",{class:"row"},h("div",{class:"l"},p.name+(p.joined?" ✓":"")+(p.voted?" 🗳️":"")),
+  h("button",{class:"btn g s",on:{click:()=>adm("free",{id:p.id})}},"Libera nome"),
+  h("button",{class:"btn g s",on:{click:()=>confirm("Rimuovere "+p.name+"?")&&adm("remove",{id:p.id})}},"Rimuovi")));
+ w.append(h("h3",{},"📶 WiFi per il QR code · "+(S.wifiName?"attuale: "+S.wifiName:"non impostato")),h("div",{class:"sp"},ssidIn,passIn,h("button",{class:"btn s",on:{click:()=>adm("wifi",{ssid:ssidIn.value,pass:passIn.value})}},"Salva WiFi")));
+ w.append(h("div",{class:"row"},[["start","Avvia votazione"],["results","Mostra classifica"],["reset","Azzera voti"],["resetall","Tutto da capo"]].map(([a,t])=>
+  h("button",{class:"btn s"+(a.startsWith("reset")?" g":""),on:{click:()=>(!a.startsWith("reset")||confirm(t+"?"))&&adm(a)}},t))));
+ return w}
+function render(){app.replaceChildren();if(!S)return;
+ const P=S.participants,ph=S.phase,j=P.filter(p=>p.joined).length,v=P.filter(p=>p.voted).length;
+ const u=S.urls[ui%(S.urls.length||1)]||location.origin;
+ if(ph==="lobby"||ph==="setup"){const row=h("div",{class:"qrs"});
+  if(S.wifi)row.append(qrCard("1️⃣","Collegati al WiFi",S.wifi,"Rete: "+S.wifiName));
+  row.append(qrCard(S.wifi?"2️⃣":"1️⃣","Apri l’app",u,u+(S.urls.length>1?" (tocca per cambiare indirizzo)":""),S.urls.length>1?()=>{ui++;render()}:null));
+  app.append(row)}
+ else app.append(h("p",{class:"sub"},"📱 Collegati dal telefono: ",h("b",{},u)));
+ if(ph==="results"){const r=S.ranking,mx=Math.max(1,...r.map(x=>x.tot));
+  app.append(h("h2",{},"🏆 Classifica finale"));
+  r.forEach((x,i)=>app.append(h("div",{class:"card"+(i<3?" top":"")},h("div",{class:"rk"},h("b",{},(MED[i]||(i+1)+".")+" "+x.name),h("span",{class:"pt"},x.tot+" punti")),bar(x.tot,mx),
+   h("div",{class:"chips"},S.cats.map(c=>h("span",{},c[2]+" "+x.cat[c[0]]))))));
+  app.append(h("h2",{},"🎖️ Campioni per categoria"));
+  for(const[k,lab,ic]of S.cats){const m=Math.max(...r.map(x=>x.cat[k]));if(m>0)app.append(h("div",{class:"row"},h("div",{class:"l"},ic+" "+lab),h("b",{},r.filter(x=>x.cat[k]===m).map(x=>x.name).join(" & ")+" ("+m+")")))}}
+ else{const reg=ph!=="voting",n=reg?j:v;
+  app.append(h("div",{class:"hero"},h("div",{class:"big "+(reg?"pulse":"")},reg?"🎄":"🗳️"),
+   h("h2",{},ph==="setup"?"Si stanno aggiungendo i partecipanti…":reg?"Sala d’attesa · registrati "+j+" su "+P.length:"Votazioni in corso · hanno votato "+v+" su "+P.length),
+   P.length?h("div",{class:"card"},bar(n,P.length)):null,
+   h("div",{},P.map(p=>reg?av(p.name,p.joined,"🎅","…"):av(p.name,p.voted,"✅","✍️")))))}
+ if(admin)app.append(panel())}
+</script></body></html>
